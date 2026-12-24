@@ -90,6 +90,30 @@ def test_ila_load_restores_factory_and_iterations(tmp_path):
     assert np.allclose(loaded(x[:2048]), dpd(x[:2048]))
 
 
+def test_ila_load_restores_the_keep_best_check(tmp_path):
+    """Same reason as the factory above: a refit after load must not
+    fall back to the default check. A file from before the check was
+    selectable has no such key and was fitted with "nmse"."""
+    import numpy as np
+
+    from padpd.dpd import ILAPredistorter
+    from padpd.pa import ReferencePA
+    from padpd.waveform import OFDMConfig, generate_ofdm
+    x = generate_ofdm(OFDMConfig(bandwidth_hz=20e6, qam_order=256,
+                                 n_symbols=4, seed=0)).x
+    dpd = ILAPredistorter(keep_best_check="spectrum")
+    dpd.fit(ReferencePA(drive=0.12), x)
+    p = tmp_path / "dpd.npz"
+    dpd.save(str(p))
+    assert ILAPredistorter.load(str(p)).keep_best_check == "spectrum"
+    with np.load(str(p)) as d:
+        old = {k: d[k] for k in d.files if k != "keep_best_check"}
+    np.savez(str(tmp_path / "old.npz"), **old)
+    loaded = ILAPredistorter.load(str(tmp_path / "old.npz"))
+    assert loaded.keep_best_check == "nmse"
+    assert np.array_equal(loaded(x[:2048]), dpd(x[:2048]))
+
+
 def test_adaptive_dpd_save_load_roundtrip(tmp_path):
     import numpy as np
 

@@ -71,6 +71,28 @@ robustness also far exceeds the polynomials (see Chapter 6).
    invertibility and only "CFR + DPD" passes the mask; that has been
    overturned. A later note that CFR only buys out-of-band margin held
    only at drive 0.18, the crossover point, and has been corrected too.)
+   **With a noisy observation this choice has a blind spot** (PA_DPD#5):
+   iterations are compared on the observed NMSE, and under a noise floor
+   above the distortion every pass reads almost the same while the
+   divergence shows in the adjacent channel first. At drive 0.14, a
+   -28 dB slow-phase-noise floor and a bound of 4, four passes read
+   within 0.25 dB of each other and the one kept has the worst ACLR
+   (3.9 dB behind). Two rules: **(a) do not raise `n_iterations` above 2
+   when the observation is noisy** - more iterations buy 0.01–0.15 dB on
+   average, while the share of kept models more than 1 dB behind the
+   best one goes from 12% (bound 2) to 26% (bound 4); **(b) at drive
+   0.16–0.18 the default two iterations are inside the blind spot too**
+   (0.16, floor ≥ -28 dB: iteration 2 is kept with 2.5–5.7 dB worse
+   ACLR than iteration 1). There, use
+   `ILAPredistorter(keep_best_check="spectrum")`: the NMSE is compared
+   as before, and the same pass is also read for the output's
+   adjacent-channel leakage; that worsening beyond the tolerance ends
+   the loop too. It closes the blind spot left by in-band noise (LO
+   phase noise) and by a predistorter too small for the PA, **does next
+   to nothing against white noise** (which fills the adjacent channel
+   as well), reads the first adjacent channel only, and needs a signal
+   oversampled at least 2x. The default remains `"nmse"`. Boundaries and
+   all data are in the module docstring of `src/padpd/dpd/ila.py`.
 
 ## 5.5 Metric Conventions
 
