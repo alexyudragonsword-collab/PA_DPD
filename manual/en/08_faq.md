@@ -21,7 +21,11 @@ correct and that the I/Q columns are mapped properly.
 ILA already keeps the best observed iteration, so iteration divergence no
 longer makes it worse. If it is still clearly worse than no DPD, the
 operating point is too deep: lower the drive, or enable CFR (target PAPR
-7–8 dB) before running DPD; see Section 5.4.
+7–8 dB) before running DPD; see Section 5.4. The exception: when the
+observation itself carries a noise floor (phase noise, receiver noise),
+the iteration choice cannot see a divergence below that floor - do not
+raise the iteration bound above 2, and from drive 0.16 up use
+`keep_best_check="spectrum"` (item 3 of Section 5.4).
 
 **Q: Can neural training inside the GUI reach paper-grade accuracy?**
 The GUI defaults to epochs ≤ 100 and hidden ≤ 32, intended for interactive
