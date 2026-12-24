@@ -36,11 +36,13 @@ What the check cannot see (issue #5, reported by array_tx; measured
 2026-12-24 on 1360 loops run to 6 iterations - ReferencePA and a Rapp
 PA, 80-320 MHz, slow LO phase noise and white noise at -20 to -50 dB,
 fixed and redrawn per pass, 5 seeds - and 1500 more for oversampling,
-capture length and other predistorter models; "behind" is always
-against the best of the six, on the noise-free PA and a held-out
-waveform). A check compares readings of observed passes, so a floor in
-the observation hides what lies under it: a divergence has to add about
-a quarter of the floor's power before the NMSE moves by 1 dB. The first
+capture length and other predistorter models; "behind" is always against
+the best of the six, on the noise-free PA and a held-out waveform;
+scripts/run_keep_best_study.py records the loops and prints every share
+and count from here on, and tests/test_dpd.py pins the issue's own
+case). A check compares readings of observed passes, so a floor in the
+observation hides what lies under it: a divergence has to add about a
+quarter of the floor's power before the NMSE moves by 1 dB. The first
 place it shows is the adjacent channel. ReferencePA at drive 0.14 behind
 a fixed slow phase noise of 0.04 rad rms (floor -28 dB), 80 MHz 256-QAM,
 20 symbols: four passes read -27.88 / -27.93 / -27.86 / -27.70 dB while
@@ -64,7 +66,9 @@ step of it):
                  2.5-5.7 dB better ACLR (white noise: 0.8 dB)
     drive 0.17   floor >= -24 dB
     drive 0.18   floor >= -20 dB
-    drive 0.20   none up to the -20 dB tested
+    drive 0.20   none under phase noise up to the -20 dB tested; under
+                 white noise at -20 dB iteration 2 is kept in 8 runs of
+                 10, about 1 dB behind
 
 Do not raise ``n_iterations`` above 2 when the observation is noisy. It
 buys nothing - the best of six iterations beat the best of two by 0.01
@@ -99,11 +103,13 @@ runs:
 - No noise, default GMP: the same iteration as the NMSE check in every
   run tried (52 + 8 at 2x and 3x oversampling + 192 short captures), the
   0.7 dB case included. Other predistorter models, no noise (54 runs):
-  different in 10, each time because the leakage rose by more than 1 dB,
-  and each time the kept model's ACLR is better (0.3-3.8 dB) with the
-  EVM within 0.8 dB. With noise (648 runs, small GMP / MP / DDR / a GMP
-  with the wrong tap spacing): 32 -> 18.5 % and 43 -> 25 %, never
-  more than 1 dB worse than the NMSE check.
+  different in 10, each time because the leakage rose by more than 1 dB.
+  At bounds up to 4 the kept model's ACLR is better each time (0.3-3.8
+  dB) with the EVM within 0.8 dB; at a bound of 6 one run gives up 1.1
+  dB of ACLR for 1.0 dB of EVM. With noise (648 runs, small GMP / MP /
+  DDR / a GMP with the wrong tap spacing): 32 -> 18.5 % and 43 -> 25 %;
+  more than 1 dB worse than the NMSE check on one metric in 3 and 6
+  runs, each of them more than 1 dB better on the other.
 - Short captures (4 and 8 symbols, 320 runs): 38 -> 33 % and 44 -> 38 %.
 
 Which reading is added changes the result; this one is a choice, not
@@ -114,9 +120,10 @@ Which reading is added changes the result; this one is a choice, not
   oversampling): 23 -> 19 % at a bound of 4 where the leakage alone
   gives 22 %. But without noise it disagrees with the NMSE whenever a
   pass trades in-band for out-of-band error, and it ended the loop
-  early in 15 of the 54 other-model runs: with DDR predistorters for
-  1.1-1.7 dB of EVM at 0.7-0.8 dB of ACLR, and with a mis-spaced GMP
-  for 2.3-4.6 dB of EVM at 3.4-11.3 dB of ACLR. Not read.
+  early in 15 of the 54 other-model runs where the leakage alone does
+  in 10: at a bound of 2, with DDR predistorters for 1.1-1.7 dB of EVM
+  at 0.7-0.8 dB of ACLR, and with a mis-spaced GMP for 2.3-4.6 dB of
+  EVM at 3.4-11.3 dB of ACLR. Not read.
 - The error outside the band, or the output beyond the adjacent
   channel. Both look better under noise and break the noise-free
   behaviour: they move by more than 1 dB at -60 to -70 dBc while the
@@ -133,9 +140,9 @@ Which reading is added changes the result; this one is a choice, not
 - A smaller tolerance. On the NMSE, 0.5 dB changes 2 of the 52
   noise-free runs and 0 changes 13, the 0.7 dB case among them; and
   under slow phase noise redrawn per pass the NMSE of one unchanged
-  predistorter scatters by 0.23 dB rms (1.0 dB peak to peak in 30
-  reads), so a tolerance near that turns scatter into decisions. The
-  leakage reading is steadier (0.03-0.07 dB rms) and 0.5 dB on it alone
+  predistorter scatters by up to 0.23 dB rms (1.0 dB peak to peak in
+  30 reads), so a tolerance near that turns scatter into decisions. The
+  leakage reading is steadier (0.01-0.07 dB rms) and 0.5 dB on it alone
   would give 17 -> 14 % at a bound of 4, but 9.3 -> 8.6 % at 2 and, under
   redrawn phase noise, 17.5 -> 20.0 %. One tolerance, 1 dB, for both.
 
@@ -201,11 +208,12 @@ def _bands(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     The price: the bands follow x's spectrum, not a channel raster; a
     gap inside a multi-carrier x counts as in-band; and x must leave
     room - 0.4 of an adjacent channel below Nyquist on each side,
-    which a 2x oversampled OFDM signal just has (0.46-0.49). Measured
-    at 2x, 3x, 4x and 8x; at 2x, with half a channel to read, it is
-    still ahead of the NMSE check but by less (108 noisy runs, bound
-    of 4: more than 1 dB behind in 19 % against 25 %; at 3x, 16 %
-    against 32 %). Below that it refuses rather than read a sliver.
+    which a 2x oversampled OFDM signal just has (0.48-0.49 at 80 to
+    320 MHz, 0.51 at 20 MHz). Measured at 2x, 3x, 4x and 8x; at 2x,
+    with half a channel to read, it is still ahead of the NMSE check
+    but by less (108 noisy runs, bound of 4: more than 1 dB behind in
+    19 % against 25 %; at 3x, 16 % against 32 %). Below that it
+    refuses rather than read a sliver.
     """
     p = _psd(x)
     f = np.fft.fftfreq(p.size)

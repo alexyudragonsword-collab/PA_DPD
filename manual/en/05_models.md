@@ -92,7 +92,10 @@ robustness also far exceeds the polynomials (see Chapter 6).
    to nothing against white noise** (which fills the adjacent channel
    as well), reads the first adjacent channel only, and needs a signal
    oversampled at least 2x. The default remains `"nmse"`. Boundaries and
-   all data are in the module docstring of `src/padpd/dpd/ila.py`.
+   all data are in the module docstring of `src/padpd/dpd/ila.py`; the
+   numbers are recomputed by `scripts/run_keep_best_study.py` (`run`
+   records 2862 loops in about an hour on 4 cores, `report` prints the
+   tables).
 
 ## 5.5 Metric Conventions
 
