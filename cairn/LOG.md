@@ -3,6 +3,25 @@
 本文件按倒序记录实质进展——最新条目紧跟本行之下。每条保持简短,只写摘要
 与指针;结论沉淀进 `cairn/<topic>.md`。
 
+## 2026-12-24 · PA_DPD#5 收尾：#6 进 main，三个下游已通知
+
+- #6 以合并提交进 main(`a64d1ab`),main 的 CI 全绿;issue #5 留给报告方关。
+  Docs 工作流的 deploy 一步失败——仓库没启用 GitHub Pages,11-04 起每次
+  推 main 都这样，与本次无关，启用与否待定。
+- 通知(各开一条 issue,由对方关):polar_tx#43、array_tx#25、dsp_ip#1。
+  三个库都把 padpd 钉在 `a9220d6`;到 `a64d1ab` 之间 `src/` 下只动了
+  `dpd/ila.py`。通知不是换 pin 请求，换不换由各库定。
+- 发之前在各库副本上实测(`git archive` 出副本，没动它们的仓库):
+  polar_tx 6c334a0 整套 488 过 / 0 败，ex08/ex09/ex12 前后输出 0 行不同;
+  array_tx 127bfd2 指纹 628 项动 0 项，非示例测试 207 过，ex23 只有耗时
+  一行不同(示例 smoke 24 条只跑完 9 条);dsp_ip f05e43a 从 main 重导出
+  的 8 个文件与它入库的逐字节相同——它只用 `fit_measured`,不经过改动。
+- 下游要知道的唯一"默认路径以外"的变化:`ila.py` 模块顶部多了 scipy
+  导入(以前只导入 numpy)。只装 numpy 的环境导入它会在导入时失败。
+- 没验证:三个库的 Android / RTL / torch 作业;dsp_ip 的导出用的是本地
+  OpenDPD 84fa2c1,不是它钉的 a362a8d。
+- 未决(用户定):新判据是否设为默认(建议不改)。
+
 ## 2026-12-24 · PA_DPD#5 续：评估脚本入库，逐句对账查出四处写错
 
 - 入库 `scripts/run_keep_best_study.py`:`run` 录 2862 条跑满的轨迹(4 核
